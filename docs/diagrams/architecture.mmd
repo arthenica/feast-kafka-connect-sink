@@ -1,0 +1,15 @@
+flowchart LR
+    P[Replay producer / Python SDK] -->|JSON events| T[(Kafka topic)]
+    subgraph Worker[Kafka Connect worker]
+      direction TB
+      T --> C[value.converter]
+      C --> RC[RecordConverter<br/>convert + validate]
+      RC -->|valid| B[BatchBuffer<br/>per push source<br/>size + linger]
+      RC -->|malformed| DLQ[(DLQ topic)]
+      B --> RX[RetryingFeastClient<br/>backoff + jitter]
+      RX --> H[FeastHttpClient<br/>JDK HttpClient]
+    end
+    H -->|POST /push| F[Feast Feature Server]
+    F --> ON[(Online store)]
+    F --> OFF[(Offline store)]
+    H -.->|4xx permanent| DLQ

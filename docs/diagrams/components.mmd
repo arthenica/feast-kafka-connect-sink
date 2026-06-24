@@ -1,0 +1,8 @@
+flowchart TB
+    Conn[FeastSinkConnector] --> Task[FeastSinkTask]
+    Task --> Cfg[config: FeastSinkConfig]
+    Task --> Ser[serialization: RecordConverter]
+    Task --> Bat[batching: BatchBuffer]
+    Task --> Feast[feast: RetryingFeastClient → FeastHttpClient]
+    Task --> Err[error: DlqReporter]
+    Task --> Met[metrics: JmxFeastSinkMetrics]

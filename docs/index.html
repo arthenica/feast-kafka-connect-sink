@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>feast-kafka-connect-sink Documentation</title>
+    <meta
+      name="description"
+      content="Documentation for a Kafka Connect sink connector that pushes feature events from Kafka into Feast Push Sources."
+    >
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #172033;
+        --muted: #5b6475;
+        --soft: #eef2f7;
+        --line: #d8dee9;
+        --panel: #ffffff;
+        --accent: #0d766e;
+        --accent-strong: #0b5f59;
+        --accent-soft: #dff5f1;
+        --code-bg: #101827;
+        --code-ink: #e8edf7;
+        --table-head: #f5f7fb;
+        --shadow: 0 18px 50px rgba(23, 32, 51, 0.11);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          linear-gradient(180deg, rgba(13, 118, 110, 0.08), rgba(13, 118, 110, 0) 330px),
+          #f8fafc;
+        font: 16px/1.65 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      a {
+        color: var(--accent-strong);
+        text-decoration-thickness: 0.08em;
+        text-underline-offset: 0.18em;
+      }
+
+      a:hover {
+        color: #094b46;
+      }
+
+      .shell {
+        width: min(1180px, calc(100% - 40px));
+        margin: 0 auto;
+      }
+
+      .hero {
+        padding: 54px 0 32px;
+      }
+
+      .hero-inner {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        gap: 32px;
+        align-items: end;
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        color: var(--accent-strong);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      h3 {
+        line-height: 1.18;
+        letter-spacing: 0;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2.35rem, 6vw, 4.8rem);
+        max-width: 900px;
+      }
+
+      .lead {
+        max-width: 830px;
+        margin: 18px 0 0;
+        color: #354052;
+        font-size: 1.18rem;
+      }
+
+      .hero-aside {
+        padding: 20px;
+        border: 1px solid rgba(13, 118, 110, 0.25);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.78);
+        box-shadow: var(--shadow);
+      }
+
+      .hero-aside strong {
+        display: block;
+        margin-bottom: 10px;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+      }
+
+      .hero-aside ul {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 250px minmax(0, 1fr);
+        gap: 36px;
+        align-items: start;
+        padding: 26px 0 64px;
+      }
+
+      .toc {
+        position: sticky;
+        top: 18px;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.88);
+      }
+
+      .toc strong {
+        display: block;
+        margin-bottom: 10px;
+        font-size: 0.88rem;
+        text-transform: uppercase;
+      }
+
+      .toc a {
+        display: block;
+        padding: 6px 0;
+        color: var(--muted);
+        font-size: 0.94rem;
+        text-decoration: none;
+      }
+
+      .toc a:hover {
+        color: var(--accent-strong);
+      }
+
+      main {
+        min-width: 0;
+      }
+
+      section {
+        margin: 0 0 26px;
+        padding: 30px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        box-shadow: 0 8px 24px rgba(23, 32, 51, 0.05);
+      }
+
+      section:target {
+        border-color: rgba(13, 118, 110, 0.55);
+        box-shadow: 0 0 0 3px rgba(13, 118, 110, 0.14), 0 8px 24px rgba(23, 32, 51, 0.05);
+      }
+
+      h2 {
+        margin: 0 0 18px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--line);
+        font-size: 1.75rem;
+      }
+
+      h3 {
+        margin: 28px 0 12px;
+        font-size: 1.18rem;
+      }
+
+      p {
+        margin: 0 0 16px;
+      }
+
+      p:last-child,
+      ul:last-child,
+      ol:last-child,
+      pre:last-child,
+      table:last-child {
+        margin-bottom: 0;
+      }
+
+      ol,
+      ul {
+        padding-left: 24px;
+      }
+
+      li + li {
+        margin-top: 6px;
+      }
+
+      code {
+        border-radius: 5px;
+        background: #edf2f7;
+        padding: 0.12em 0.34em;
+        color: #233044;
+        font-size: 0.92em;
+      }
+
+      pre {
+        overflow-x: auto;
+        margin: 18px 0;
+        border-radius: 8px;
+        background: var(--code-bg);
+        color: var(--code-ink);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+
+      pre code {
+        display: block;
+        min-width: 100%;
+        padding: 18px;
+        background: transparent;
+        color: inherit;
+        font: 0.92rem/1.55 "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      }
+
+      .diagram {
+        overflow-x: auto;
+        margin: 18px 0;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background:
+          linear-gradient(135deg, rgba(13, 118, 110, 0.09), rgba(255, 255, 255, 0) 45%),
+          #fbfdff;
+      }
+
+      .diagram img {
+        display: block;
+        min-width: 720px;
+        max-width: none;
+        margin: 0 auto;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+        margin: 18px 0;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      table {
+        width: 100%;
+        min-width: 720px;
+        border-collapse: collapse;
+        background: #fff;
+      }
+
+      th,
+      td {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        background: var(--table-head);
+        color: #263245;
+        font-size: 0.86rem;
+        text-transform: uppercase;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .note {
+        padding: 14px 16px;
+        border-left: 4px solid var(--accent);
+        border-radius: 0 8px 8px 0;
+        background: var(--accent-soft);
+        color: #183b3a;
+      }
+
+      footer {
+        padding: 0 0 34px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      @media (max-width: 920px) {
+        .hero-inner,
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .toc {
+          position: static;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .shell {
+          width: min(100% - 24px, 1180px);
+        }
+
+        .hero {
+          padding-top: 34px;
+        }
+
+        section {
+          padding: 22px 18px;
+        }
+
+        .hero-aside,
+        .toc {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="shell hero-inner">
+        <div>
+          <p class="eyebrow">Kafka Connect sink connector</p>
+          <h1>feast-kafka-connect-sink</h1>
+          <p class="lead">
+            A <strong>Kafka Connect sink connector</strong> that consumes ML/AI feature events from Kafka topics and pushes
+            them into <strong><a href="https://feast.dev">Feast</a> Push Sources</strong> through the Feast Feature Server
+            HTTP API (<code>POST {feast.url}/push</code>).
+          </p>
+        </div>
+        <aside class="hero-aside" aria-label="Project highlights">
+          <strong>Highlights</strong>
+          <ul>
+            <li>JSON, schemaful Connect records, and Schema Registry-framed payloads</li>
+            <li>Batching, retries, dead-letter queue, and JMX metrics</li>
+            <li>Built for Kafka Connect operational semantics</li>
+          </ul>
+        </aside>
+      </div>
+    </header>
+
+    <div class="shell layout">
+      <nav class="toc" aria-label="Documentation navigation">
+        <strong>Contents</strong>
+        <a href="#what-it-does">What it does</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#requirements">Requirements</a>
+        <a href="#build-test">Build &amp; test</a>
+        <a href="#packaging-install">Packaging &amp; install</a>
+        <a href="#configuration">Configuration</a>
+        <a href="#feast-push-payload">Feast push payload</a>
+        <a href="#operational-semantics">Operational semantics</a>
+        <a href="#error-handling-dlq">Error handling &amp; DLQ</a>
+        <a href="#metrics">Metrics</a>
+        <a href="#license">License</a>
+      </nav>
+
+      <main>
+        <section id="what-it-does">
+          <h2>What it does</h2>
+          <ol>
+            <li>Consumes JSON, schemaful Connect records, or Schema Registry-framed Avro/JSON Schema/Protobuf feature events from one or more Kafka topics.</li>
+            <li>Converts each event into a Feast push payload, preserving the event timestamp.</li>
+            <li>Pushes features to Feast over HTTP &mdash; online, offline, or both.</li>
+            <li>Batches efficiently and retries transient failures.</li>
+            <li>Integrates with Kafka Connect operational semantics: offsets, dead-letter queue, JMX metrics, structured logging.</li>
+          </ol>
+        </section>
+
+        <section id="architecture">
+          <h2>Architecture</h2>
+          <div class="diagram">
+            <img
+              src="diagrams/architecture.svg"
+              alt="Architecture flow from replay producer to Kafka topic, Kafka Connect worker conversion, validation, batching, retrying Feast client, Feast HTTP client, Feast Feature Server, online store, offline store, and DLQ topic."
+            >
+          </div>
+
+          <h3>Components</h3>
+          <div class="diagram">
+            <img
+              src="diagrams/components.svg"
+              alt="Component flow showing FeastSinkConnector to FeastSinkTask, then FeastSinkTask to FeastSinkConfig, RecordConverter, BatchBuffer, RetryingFeastClient to FeastHttpClient, DlqReporter, and JmxFeastSinkMetrics."
+            >
+          </div>
+
+          <p>
+            Each package has one clear responsibility and a narrow interface; the <code>FeastClient</code> interface is
+            the only thing that touches the network, so it is faked in unit tests and mocked (WireMock) in integration
+            tests.
+          </p>
+        </section>
+
+        <section id="requirements">
+          <h2>Requirements</h2>
+          <ul>
+            <li>JDK 21</li>
+            <li>Apache Kafka Connect 4.x+ (compiled against <code>connect-api</code> 4.3)</li>
+            <li>Feast Feature Server reachable over HTTP</li>
+          </ul>
+        </section>
+
+        <section id="build-test">
+          <h2>Build &amp; test</h2>
+          <pre><code class="language-bash">./gradlew test               # unit tests
+./gradlew integrationTest    # integration tests (WireMock; Kafka via Testcontainers if Docker present)
+./gradlew connectPluginZip   # build the deployable plugin ZIP</code></pre>
+          <p>The wrapper is pinned to Gradle 8.14.4 (Kotlin 2.4.0, JVM target 21) for reproducibility.</p>
+        </section>
+
+        <section id="packaging-install">
+          <h2>Packaging &amp; install</h2>
+          <p><code>./gradlew connectPluginZip</code> produces:</p>
+          <pre><code>build/distributions/feast-kafka-connect-sink-&lt;version&gt;.zip
+&#9492;&#9472;&#9472; feast-kafka-connect-sink-&lt;version&gt;/
+    &#9500;&#9472;&#9472; lib/feast-kafka-connect-sink-&lt;version&gt;.jar   # the connector
+    &#9500;&#9472;&#9472; lib/jackson-*.jar, kotlin-stdlib-*.jar, ...  # bundled runtime deps
+    &#9500;&#9472;&#9472; README.md
+    &#9492;&#9472;&#9472; feast-sink-connector.json</code></pre>
+          <p>
+            <code>connect-api</code> and <code>slf4j-api</code> are intentionally <strong>not</strong> bundled &mdash; the
+            Connect worker provides them. Unzip the folder into a directory on your worker's <code>plugin.path</code> and
+            restart the worker.
+          </p>
+        </section>
+
+        <section id="configuration">
+          <h2>Configuration</h2>
+          <p>
+            Register via the Connect REST API (see
+            <a href="config/feast-sink-connector.json">docs/config/feast-sink-connector.json</a>):
+          </p>
+          <pre><code class="language-bash">curl -s -X POST -H 'Content-Type: application/json' \
+  --data @docs/config/feast-sink-connector.json http://localhost:8083/connectors</code></pre>
+
+          <h3>Connector settings</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Key</th>
+                  <th>Type</th>
+                  <th>Default</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>feast.url</code></td>
+                  <td>string</td>
+                  <td>&mdash; (required)</td>
+                  <td>Feast Feature Server base URL; the connector POSTs to <code>{feast.url}/push</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>feast.push.source.name</code></td>
+                  <td>string</td>
+                  <td><code>""</code></td>
+                  <td>Default push source. Required unless every topic is covered by the mapping.</td>
+                </tr>
+                <tr>
+                  <td><code>feast.push.mode</code></td>
+                  <td>string</td>
+                  <td><code>online</code></td>
+                  <td><code>online</code>, <code>offline</code>, or <code>online_and_offline</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>topic.to.push.source.mapping</code></td>
+                  <td>string</td>
+                  <td><code>""</code></td>
+                  <td>Per-topic overrides: <code>topic1:source1,topic2:source2</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>auth.type</code></td>
+                  <td>string</td>
+                  <td><code>none</code></td>
+                  <td><code>none</code> or <code>bearer</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>auth.bearer.token</code></td>
+                  <td>password</td>
+                  <td>&mdash;</td>
+                  <td>Required when <code>auth.type=bearer</code>; sent as <code>Authorization: Bearer &hellip;</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>request.timeout.ms</code></td>
+                  <td>int</td>
+                  <td><code>30000</code></td>
+                  <td>Per-request HTTP timeout.</td>
+                </tr>
+                <tr>
+                  <td><code>batch.size</code></td>
+                  <td>int</td>
+                  <td><code>500</code></td>
+                  <td>Max rows per push request, per push source.</td>
+                </tr>
+                <tr>
+                  <td><code>linger.ms</code></td>
+                  <td>long</td>
+                  <td><code>1000</code></td>
+                  <td>Max time a partial batch waits before flushing.</td>
+                </tr>
+                <tr>
+                  <td><code>max.retries</code></td>
+                  <td>int</td>
+                  <td><code>5</code></td>
+                  <td>Max retries for a transient push failure.</td>
+                </tr>
+                <tr>
+                  <td><code>retry.backoff.ms</code></td>
+                  <td>long</td>
+                  <td><code>1000</code></td>
+                  <td>Base backoff; exponential with full jitter.</td>
+                </tr>
+                <tr>
+                  <td><code>event.timestamp.field</code></td>
+                  <td>string</td>
+                  <td><code>event_timestamp</code></td>
+                  <td>Event field holding the ISO-8601 timestamp.</td>
+                </tr>
+                <tr>
+                  <td><code>entity.key.fields</code></td>
+                  <td>list</td>
+                  <td><code>[]</code></td>
+                  <td>Entity/join-key columns that must be present and non-null.</td>
+                </tr>
+                <tr>
+                  <td><code>schema.registry.url</code></td>
+                  <td>string</td>
+                  <td><code>""</code></td>
+                  <td>
+                    Optional Confluent-compatible Schema Registry URL. When set, <code>ByteArray</code> record values are
+                    decoded using the Confluent wire format. Supported schema types: <code>AVRO</code>, <code>JSON</code>,
+                    <code>PROTOBUF</code>.
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>schema.registry.request.timeout.ms</code></td>
+                  <td>int</td>
+                  <td><code>10000</code></td>
+                  <td>Per-request Schema Registry timeout.</td>
+                </tr>
+                <tr>
+                  <td><code>schema.registry.cache.size</code></td>
+                  <td>int</td>
+                  <td><code>1000</code></td>
+                  <td>Maximum number of schemas cached by schema id.</td>
+                </tr>
+                <tr>
+                  <td><code>dlq.context.headers.enable</code></td>
+                  <td>boolean</td>
+                  <td><code>true</code></td>
+                  <td>Attach <code>__feast_*</code> context headers to DLQ records.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Recommended standard Connect settings</h3>
+          <pre><code class="language-properties">value.converter=org.apache.kafka.connect.json.JsonConverter
+value.converter.schemas.enable=false
+key.converter=org.apache.kafka.connect.storage.StringConverter
+errors.tolerance=all
+errors.deadletterqueue.topic.name=dlq
+errors.deadletterqueue.context.headers.enable=true</code></pre>
+
+          <h3>Schema Registry formats</h3>
+          <p>There are two supported deployment models for Schema Registry formats:</p>
+          <pre><code class="language-properties"># Preferred when the worker already has Confluent converters installed.
+value.converter=io.confluent.connect.avro.AvroConverter
+value.converter.schema.registry.url=http://schema-registry:8081</code></pre>
+          <p>For JSON Schema, use the matching converter:</p>
+          <pre><code class="language-properties">value.converter=io.confluent.connect.json.JsonSchemaConverter
+value.converter.schema.registry.url=http://schema-registry:8081</code></pre>
+          <p>For Protobuf, use the matching converter:</p>
+          <pre><code class="language-properties">value.converter=io.confluent.connect.protobuf.ProtobufConverter
+value.converter.schema.registry.url=http://schema-registry:8081</code></pre>
+          <p>
+            With Confluent converters, Kafka Connect passes schemaful <code>Struct</code> values to the connector; no
+            connector Schema Registry settings are needed.
+          </p>
+          <pre><code class="language-properties"># In-connector Schema Registry decoding path.
+value.converter=org.apache.kafka.connect.converters.ByteArrayConverter
+schema.registry.url=http://schema-registry:8081
+schema.registry.request.timeout.ms=10000
+schema.registry.cache.size=1000</code></pre>
+          <p>
+            With <code>ByteArrayConverter</code>, the connector expects Confluent Schema Registry wire-format values
+            (<code>magic byte + schema id + payload</code>). <code>AVRO</code> payloads are decoded with the writer schema.
+            <code>JSON</code> payloads are parsed as UTF-8 JSON objects. <code>PROTOBUF</code> payloads are decoded with
+            Confluent message indexes and the registered <code>.proto</code> descriptor. Unknown schema IDs and malformed
+            payloads are treated as record-level conversion failures and routed to the DLQ. Registry timeouts, I/O
+            failures, and HTTP 5xx responses are treated as operational failures and pause consumption with
+            <code>RetriableException</code>.
+          </p>
+        </section>
+
+        <section id="feast-push-payload">
+          <h2>Feast push payload</h2>
+          <p>An event:</p>
+          <pre><code class="language-json">{
+  "trip_id": "yellow_2024_01_000001",
+  "event_timestamp": "2024-01-01T00:13:42Z",
+  "pickup_location_id": 161,
+  "fare_amount": 18.4
+}</code></pre>
+          <p>becomes a column-oriented push request (one POST carries a whole batch):</p>
+          <pre><code class="language-json">POST {feast.url}/push
+{
+  "push_source_name": "taxi_trips_push_source",
+  "df": {
+    "trip_id": ["yellow_2024_01_000001", "..."],
+    "event_timestamp": ["2024-01-01T00:13:42Z", "..."],
+    "pickup_location_id": [161, "..."],
+    "fare_amount": [18.4, "..."]
+  },
+  "to": "online_and_offline"
+}</code></pre>
+        </section>
+
+        <section id="operational-semantics">
+          <h2>Operational semantics</h2>
+          <ul>
+            <li>
+              <strong>Batching &amp; flush:</strong> records are buffered per push source and flushed when a source reaches
+              <code>batch.size</code>, when its oldest record has waited <code>linger.ms</code>, or at the
+              <code>preCommit</code> durability barrier. <code>batch.size</code> is a hard per-request maximum (large polls
+              are chunked).
+            </li>
+            <li><strong>Ordering:</strong> buffers are FIFO and flushed in order; a task never reorders a partition's records.</li>
+            <li>
+              <strong>Delivery:</strong> at-least-once. <code>preCommit</code> only lets offsets advance once buffered
+              records have been pushed (or routed to the DLQ), so no record is lost.
+            </li>
+            <li>
+              <strong>Backpressure:</strong> while Feast is unavailable, the task retries with backoff; if a batch still
+              cannot be delivered, it is returned to the buffer and the task throws <code>RetriableException</code> to pause
+              consumption until Feast recovers &mdash; bounding in-memory buffering.
+            </li>
+            <li>
+              <strong>Idempotency:</strong> online pushes are upserts (retry-safe). Offline pushes may duplicate on retry;
+              dedup downstream by entity + event timestamp.
+            </li>
+          </ul>
+        </section>
+
+        <section id="error-handling-dlq">
+          <h2>Error handling &amp; DLQ</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Failure</th>
+                  <th>Examples</th>
+                  <th>Behaviour</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Malformed record</td>
+                  <td>bad JSON; missing/invalid timestamp; missing/null entity key</td>
+                  <td>Reported to the Connect DLQ (<code>ErrantRecordReporter</code>, KIP-610) and skipped.</td>
+                </tr>
+                <tr>
+                  <td>Transient Feast failure</td>
+                  <td>I/O, timeout, HTTP 5xx, 429</td>
+                  <td>Retried (<code>max.retries</code>, exponential backoff + jitter); then <code>RetriableException</code> for redelivery.</td>
+                </tr>
+                <tr>
+                  <td>Permanent Feast failure</td>
+                  <td>HTTP 4xx (e.g. 400/422)</td>
+                  <td>Whole batch routed to the DLQ with context; task stays alive.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            When <code>dlq.context.headers.enable=true</code>, DLQ records carry:
+            <code>__feast_error_stage</code> (<code>CONVERT</code>/<code>VALIDATE</code>/<code>PUSH</code>),
+            <code>__feast_error_class</code>, <code>__feast_error_message</code>, <code>__feast_push_source</code>.
+          </p>
+        </section>
+
+        <section id="metrics">
+          <h2>Metrics</h2>
+          <p>
+            A JMX MBean is registered per task under
+            <code>com.arthenica.kafka.feastconnect.sink:type=task,connector=&lt;name&gt;,task=&lt;id&gt;</code> with
+            attributes: <code>RecordsReceived</code>, <code>RecordsPushed</code>, <code>RecordsMalformed</code>,
+            <code>BatchesPushed</code>, <code>PushRetries</code>, <code>PushFailures</code>,
+            <code>PushLatencyAvgMs</code>, <code>PushLatencyMaxMs</code>, <code>BufferedRecords</code>,
+            <code>LastPushTimestamp</code>.
+          </p>
+        </section>
+
+        <section id="license">
+          <h2>License</h2>
+          <p>
+            <strong>feast-kafka-connect-sink</strong> is licensed under the terms of the Apache License version 2.0. See
+            <a href="../LICENSE">LICENSE</a> for more details.
+          </p>
+        </section>
+      </main>
+    </div>
+
+    <footer>
+      <div class="shell">Copyright (c) 2026 feast-kafka-connect-sink</div>
+    </footer>
+  </body>
+</html>
