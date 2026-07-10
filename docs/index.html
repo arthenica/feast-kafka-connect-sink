@@ -342,7 +342,7 @@
         <aside class="hero-aside" aria-label="Project highlights">
           <strong>Highlights</strong>
           <ul>
-            <li>JSON, schemaful Connect records, and Schema Registry-framed payloads</li>
+            <li>JSON, schemaful Connect records, and Schema Registry-framed Avro/JSON Schema/Protobuf payloads</li>
             <li>Batching, retries, dead-letter queue, and JMX metrics</li>
             <li>Built for Kafka Connect operational semantics</li>
           </ul>
@@ -370,11 +370,11 @@
         <section id="what-it-does">
           <h2>What it does</h2>
           <ol>
-            <li>Consumes JSON, schemaful Connect records, or Schema Registry-framed Avro/JSON Schema/Protobuf feature events from one or more Kafka topics.</li>
-            <li>Converts each event into a Feast push payload, preserving the event timestamp.</li>
-            <li>Pushes features to Feast over HTTP &mdash; online, offline, or both.</li>
-            <li>Batches efficiently and retries transient failures.</li>
-            <li>Integrates with Kafka Connect operational semantics: offsets, dead-letter queue, JMX metrics, structured logging.</li>
+            <li>Consumes JSON, schemaful Connect records, or Schema Registry-framed Avro/JSON Schema/Protobuf feature events from one or more Kafka topics</li>
+            <li>Converts each event into a Feast push payload, preserving the event timestamp</li>
+            <li>Pushes features to Feast over HTTP &mdash; online, offline, or both</li>
+            <li>Batches efficiently and retries transient failures</li>
+            <li>Integrates with Kafka Connect operational semantics: offsets, dead-letter queue, JMX metrics, structured logging</li>
           </ol>
         </section>
 
@@ -395,11 +395,6 @@
             >
           </div>
 
-          <p>
-            Each package has one clear responsibility and a narrow interface; the <code>FeastClient</code> interface is
-            the only thing that touches the network, so it is faked in unit tests and mocked (WireMock) in integration
-            tests.
-          </p>
         </section>
 
         <section id="requirements">
@@ -439,10 +434,10 @@
           <h2>Configuration</h2>
           <p>
             Register via the Connect REST API (see
-            <a href="config/feast-sink-connector.json">docs/config/feast-sink-connector.json</a>):
+            <a href="https://raw.githubusercontent.com/arthenica/feast-kafka-connect-sink-examples/refs/tags/v0.1.0/config/feast-sink-connector.json">feast-sink-connector.json</a>):
           </p>
           <pre><code class="language-bash">curl -s -X POST -H 'Content-Type: application/json' \
-  --data @docs/config/feast-sink-connector.json http://localhost:8083/connectors</code></pre>
+  --data @config/feast-sink-connector.json http://localhost:8083/connectors</code></pre>
 
           <h3>Connector settings</h3>
           <div class="table-wrap">
