@@ -80,7 +80,7 @@ them. Unzip the folder into a directory on your worker's `plugin.path` and resta
 
 ## Configuration
 
-Register via the Connect REST API (see [docs/assets/feast-sink-connector.json](docs/assets/feast-sink-connector.json)):
+Register via the Connect REST API (see [feast-sink-connector.json](https://raw.githubusercontent.com/arthenica/feast-kafka-connect-sink-examples/refs/tags/v0.1.0/config/feast-sink-connector.json)):
 
 ```bash
 curl -s -X POST -H 'Content-Type: application/json' \
