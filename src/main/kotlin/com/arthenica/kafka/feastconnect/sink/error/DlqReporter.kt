@@ -16,9 +16,13 @@
 
 package com.arthenica.kafka.feastconnect.sink.error
 
+import org.apache.kafka.connect.errors.ConnectException
 import org.apache.kafka.connect.sink.ErrantRecordReporter
 import org.apache.kafka.connect.sink.SinkRecord
 import org.slf4j.LoggerFactory
+import java.util.concurrent.CancellationException
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Future
 
 /**
  * Routes failed records to the Kafka Connect dead-letter queue via the worker's
@@ -32,6 +36,8 @@ class DlqReporter(
     private val reporter: ErrantRecordReporter?,
     private val addContextHeaders: Boolean,
 ) {
+    private val pending = ArrayDeque<Future<Void>>()
+
     fun report(record: SinkRecord, stage: ErrorStage, error: Throwable, pushSource: String?) {
         if (addContextHeaders) {
             record.headers().addString(HEADER_STAGE, stage.name)
@@ -41,12 +47,33 @@ class DlqReporter(
         }
 
         if (reporter != null) {
-            reporter.report(record, error)
+            pending.addLast(reporter.report(record, error))
         } else {
             log.error(
                 "No DLQ reporter configured; record dropped topic={} partition={} offset={} stage={}: {}",
                 record.topic(), record.kafkaPartition(), record.kafkaOffset(), stage, error.message,
             )
+        }
+    }
+
+    /**
+     * Waits for all reported records, including reports made during the pre-commit flush.
+     * Failed or interrupted writes stay pending so a later commit cannot skip them.
+     * Called on the task thread, like [report].
+     */
+    fun awaitPending() {
+        while (pending.isNotEmpty()) {
+            try {
+                pending.first().get()
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw ConnectException("Interrupted while waiting for DLQ writes", e)
+            } catch (e: ExecutionException) {
+                throw ConnectException("Failed to write record to DLQ", e.cause ?: e)
+            } catch (e: CancellationException) {
+                throw ConnectException("DLQ write was cancelled", e)
+            }
+            pending.removeFirst()
         }
     }
 

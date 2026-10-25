@@ -32,11 +32,19 @@ import io.mockk.mockk
 import io.mockk.verify
 import org.apache.kafka.clients.consumer.OffsetAndMetadata
 import org.apache.kafka.common.TopicPartition
+import org.apache.kafka.connect.errors.ConnectException
 import org.apache.kafka.connect.errors.RetriableException
+import org.apache.kafka.connect.sink.ErrantRecordReporter
 import org.apache.kafka.connect.sink.SinkRecord
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import java.io.IOException
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 class FeastSinkTaskTest {
 
@@ -59,6 +67,7 @@ class FeastSinkTaskTest {
     private fun newTask(
         cfg: FeastSinkConfig = config(),
         converter: RecordConverter = RecordConverter(cfg.eventTimestampField, cfg.entityKeyFields, mapper),
+        dlq: DlqReporter = this.dlq,
     ): FeastSinkTask =
         FeastSinkTask().apply {
             setupComponents(
@@ -197,6 +206,60 @@ class FeastSinkTaskTest {
 
         assertThatThrownBy { task.preCommit(offsets(TopicPartition("taxi-trips", 0) to 2L)) }
             .isInstanceOf(RetriableException::class.java)
+    }
+
+    @Test
+    fun `preCommit waits for every DLQ write started by its flush`() {
+        val writes = List(2) { CompletableFuture<Void>() }
+        val reported = CountDownLatch(writes.size)
+        val reporter = ErrantRecordReporter { record, _ ->
+            writes[record.kafkaOffset().toInt()].also { reported.countDown() }
+        }
+        val task = newTask(dlq = DlqReporter(reporter, addContextHeaders = true))
+        every { client.push(any()) } throws NonRetriableFeastException(400, "bad", "bad request")
+        task.put(mutableListOf(record(0, "a"), record(1, "b")))
+        val currentOffsets = offsets(TopicPartition("taxi-trips", 0) to 2L)
+        val executor = Executors.newSingleThreadExecutor()
+
+        try {
+            val commit = executor.submit<Map<TopicPartition, OffsetAndMetadata>> {
+                task.preCommit(currentOffsets)
+            }
+
+            assertThat(reported.await(5, TimeUnit.SECONDS)).isTrue()
+            assertThatThrownBy { commit.get(100, TimeUnit.MILLISECONDS) }
+                .isInstanceOf(TimeoutException::class.java)
+
+            writes[0].complete(null)
+            assertThatThrownBy { commit.get(100, TimeUnit.MILLISECONDS) }
+                .isInstanceOf(TimeoutException::class.java)
+
+            writes[1].complete(null)
+            assertThat(commit.get(5, TimeUnit.SECONDS)).isEqualTo(currentOffsets)
+            verify(exactly = 1) { client.push(any()) }
+        } finally {
+            writes.forEach { it.complete(null) }
+            executor.shutdownNow()
+            executor.awaitTermination(5, TimeUnit.SECONDS)
+        }
+    }
+
+    @Test
+    fun `failed DLQ writes prevent subsequent preCommit calls from returning offsets`() {
+        val failure = IOException("DLQ unavailable")
+        val write = CompletableFuture.failedFuture<Void>(failure)
+        val reporter = ErrantRecordReporter { _, _ -> write }
+        val task = newTask(dlq = DlqReporter(reporter, addContextHeaders = true))
+        every { client.push(any()) } throws NonRetriableFeastException(400, "bad", "bad request")
+        task.put(mutableListOf(record(0, "a")))
+        val currentOffsets = offsets(TopicPartition("taxi-trips", 0) to 1L)
+
+        repeat(2) {
+            assertThatThrownBy { task.preCommit(currentOffsets) }
+                .isInstanceOf(ConnectException::class.java)
+                .hasCause(failure)
+        }
+        verify(exactly = 1) { client.push(any()) }
     }
 
     @Test

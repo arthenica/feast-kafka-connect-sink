@@ -198,7 +198,8 @@ POST {feast.url}/push
   barrier. `batch.size` is a hard per-request maximum (large polls are chunked).
 - **Ordering:** buffers are FIFO and flushed in order; a task never reorders a partition's records.
 - **Delivery:** at-least-once. `preCommit` only lets offsets advance once buffered records have
-  been pushed (or routed to the DLQ), so no record is lost.
+  been pushed or acknowledged by the DLQ, including DLQ writes started during the flush.
+  Failed DLQ writes prevent offsets from advancing.
 - **Backpressure:** while Feast is unavailable, the task retries with backoff; if a batch still
   cannot be delivered, it is returned to the buffer and the task throws `RetriableException` to
   pause consumption until Feast recovers — bounding in-memory buffering.

@@ -185,6 +185,8 @@ class FeastSinkTask : SinkTask() {
         currentOffsets: MutableMap<TopicPartition, OffsetAndMetadata>,
     ): MutableMap<TopicPartition, OffsetAndMetadata> {
         pushAllOrThrow()
+        // Connect waits for existing reports before preCommit; the flush can report more.
+        dlq.awaitPending()
         metrics.setBufferedRecords(buffer.bufferedCount())
         return currentOffsets
     }
