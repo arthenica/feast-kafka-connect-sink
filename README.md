@@ -60,8 +60,6 @@ flowchart TB
 ./gradlew connectPluginZip   # build the deployable plugin ZIP
 ```
 
-The wrapper is pinned to Gradle 8.14.4 (Kotlin 2.4.0, JVM target 21) for reproducibility
-
 ## Packaging & install
 
 `./gradlew connectPluginZip` produces:
@@ -75,8 +73,7 @@ build/distributions/feast-kafka-connect-sink-<version>.zip
     └── feast-sink-connector.json
 ```
 
-`connect-api` and `slf4j-api` are intentionally **not** bundled — the Connect worker provides
-them. Unzip the folder into a directory on your worker's `plugin.path` and restart the worker.
+Unzip the folder into a directory on your worker's `plugin.path` and restart the worker.
 
 ## Configuration
 

@@ -89,8 +89,6 @@ tasks.processResources {
     dependsOn(generateVersionProperties)
 }
 
-// Assemble a Kafka Connect plugin ZIP: <name>-<version>/lib/*.jar (connector jar + runtime deps).
-// connect-api and slf4j-api are excluded because the worker provides them.
 val connectPluginZip = tasks.register<Zip>("connectPluginZip") {
     dependsOn(tasks.jar)
     archiveBaseName.set("feast-kafka-connect-sink")
@@ -107,4 +105,16 @@ val connectPluginZip = tasks.register<Zip>("connectPluginZip") {
 
 tasks.named("build") {
     dependsOn(connectPluginZip)
+}
+
+val integrationTestPluginDir = layout.buildDirectory.dir("integration-test-plugin")
+val prepareIntegrationTestPlugin = tasks.register<Sync>("prepareIntegrationTestPlugin") {
+    dependsOn(connectPluginZip)
+    from(zipTree(connectPluginZip.flatMap { it.archiveFile }))
+    into(integrationTestPluginDir)
+}
+
+integrationTest.configure {
+    dependsOn(prepareIntegrationTestPlugin)
+    systemProperty("feast.test.plugin.path", integrationTestPluginDir.get().asFile.absolutePath)
 }

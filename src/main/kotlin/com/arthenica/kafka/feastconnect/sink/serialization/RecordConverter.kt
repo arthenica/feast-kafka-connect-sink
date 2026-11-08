@@ -18,10 +18,12 @@ package com.arthenica.kafka.feastconnect.sink.serialization
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.apache.kafka.connect.data.Struct
+import org.apache.kafka.connect.data.Timestamp
 import org.apache.kafka.connect.sink.SinkRecord
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
+import java.util.Date
 
 /**
  * Converts a [SinkRecord] value into a validated [FeatureRow].
@@ -34,9 +36,10 @@ import java.time.format.DateTimeParseException
  *    [SchemaRegistryRecordDecoder] is configured
  *
  * Validation guarantees the event timestamp field is present and ISO-8601 parseable and that
- * every configured entity key field is present and non-blank. Original JSON and Struct field
- * values are preserved verbatim (including the timestamp's textual form); schema-registry-specific
- * runtime values are normalized into JSON-friendly Kotlin values.
+ * every configured entity key field is present and non-blank. Text timestamps retain their
+ * original representation. Fields using Kafka Connect's built-in [Timestamp] type are converted
+ * from decoded Java [Date] values to UTC ISO-8601 strings; schema-registry-specific runtime
+ * values are also normalized for JSON.
  */
 class RecordConverter(
     private val eventTimestampField: String,
@@ -88,7 +91,12 @@ class RecordConverter(
     private fun fromStruct(struct: Struct): Map<String, Any?> {
         val out = LinkedHashMap<String, Any?>()
         for (field in struct.schema().fields()) {
-            out[field.name()] = struct.get(field)
+            val value = struct.get(field)
+            out[field.name()] = if (field.schema().name() == Timestamp.LOGICAL_NAME && value is Date) {
+                value.toInstant().toString()
+            } else {
+                value
+            }
         }
         return out
     }
