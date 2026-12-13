@@ -26,11 +26,14 @@ import org.apache.avro.io.EncoderFactory
 import org.apache.kafka.connect.data.Schema
 import org.apache.kafka.connect.data.SchemaBuilder
 import org.apache.kafka.connect.data.Struct
+import org.apache.kafka.connect.data.Timestamp
 import org.apache.kafka.connect.sink.SinkRecord
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayOutputStream
+import java.time.Instant
+import java.util.Date
 
 class RecordConverterTest {
 
@@ -147,6 +150,77 @@ class RecordConverterTest {
         val row = converter().convert(record(struct, schema))
         assertThat(row.values["trip_id"]).isEqualTo("t1")
         assertThat(row.values["fare_amount"]).isEqualTo(18.4)
+    }
+
+    @Test
+    fun `normalizes Kafka Connect built-in timestamps to UTC ISO strings`() {
+        val schema = SchemaBuilder.struct()
+            .field("trip_id", Schema.STRING_SCHEMA)
+            .field("event_timestamp", Timestamp.SCHEMA)
+            .field("fare_amount", Schema.FLOAT64_SCHEMA)
+            .build()
+        for (text in listOf("2024-01-01T00:13:42.123Z", "1970-01-01T00:00:00Z", "1969-12-31T23:59:59.999Z")) {
+            val timestamp = Date.from(Instant.parse(text))
+            val struct = Struct(schema)
+                .put("trip_id", "t1")
+                .put("event_timestamp", timestamp)
+                .put("fare_amount", 18.4)
+
+            val row = converter().convert(record(struct, schema))
+
+            assertThat(row.values)
+                .containsEntry("event_timestamp", text)
+                .containsEntry("fare_amount", 18.4)
+            assertThat(struct.get("event_timestamp")).isSameAs(timestamp)
+        }
+    }
+
+    @Test
+    fun `normalizes optional timestamps and a custom event timestamp field`() {
+        val optionalTimestamp = Timestamp.builder().optional().build()
+        val schema = SchemaBuilder.struct()
+            .field("trip_id", Schema.STRING_SCHEMA)
+            .field("observed_at", optionalTimestamp)
+            .field("processed_at", Timestamp.SCHEMA)
+            .field("missing_timestamp", optionalTimestamp)
+            .build()
+        val struct = Struct(schema)
+            .put("trip_id", "t1")
+            .put("observed_at", Date.from(Instant.parse("2024-01-01T00:13:42.123Z")))
+            .put("processed_at", Date.from(Instant.parse("2024-01-02T00:00:00Z")))
+
+        val row = RecordConverter("observed_at", listOf("trip_id"), mapper).convert(record(struct, schema))
+
+        assertThat(row.values)
+            .containsEntry("observed_at", "2024-01-01T00:13:42.123Z")
+            .containsEntry("processed_at", "2024-01-02T00:00:00Z")
+            .containsEntry("missing_timestamp", null)
+    }
+
+    @Test
+    fun `still rejects null optional event timestamps`() {
+        val schema = SchemaBuilder.struct()
+            .field("trip_id", Schema.STRING_SCHEMA)
+            .field("event_timestamp", Timestamp.builder().optional().build())
+            .build()
+        val struct = Struct(schema).put("trip_id", "t1")
+
+        assertThatThrownBy { converter().convert(record(struct, schema)) }
+            .isInstanceOf(MalformedRecordException::class.java)
+            .hasMessageContaining("is null")
+    }
+
+    @Test
+    fun `rejects an ordinary int64 as the event timestamp`() {
+        val schema = SchemaBuilder.struct()
+            .field("trip_id", Schema.STRING_SCHEMA)
+            .field("event_timestamp", Schema.INT64_SCHEMA)
+            .build()
+        val struct = Struct(schema).put("trip_id", "t1").put("event_timestamp", 1704068022123L)
+
+        assertThatThrownBy { converter().convert(record(struct, schema)) }
+            .isInstanceOf(MalformedRecordException::class.java)
+            .hasMessageContaining("not ISO-8601")
     }
 
     @Test
@@ -411,6 +485,15 @@ class RecordConverterTest {
     fun `null record value is malformed`() {
         assertThatThrownBy { converter().convert(record(null)) }
             .isInstanceOf(MalformedRecordException::class.java)
+    }
+
+    @Test
+    fun `JSON null text is malformed even with surrounding whitespace`() {
+        for (json in listOf("null", " \nnull\t")) {
+            assertThatThrownBy { converter().convert(record(json, Schema.STRING_SCHEMA)) }
+                .isInstanceOf(MalformedRecordException::class.java)
+                .hasMessageContaining("JSON null")
+        }
     }
 
     @Test
