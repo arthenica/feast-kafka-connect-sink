@@ -85,7 +85,7 @@ class RecordConverter(
         } catch (e: Exception) {
             throw MalformedRecordException("record value is not valid JSON: ${e.message}", e)
         }
-        return toStringKeyedMap(parsed)
+        return toStringKeyedMap(parsed ?: throw MalformedRecordException("record value is JSON null"))
     }
 
     private fun fromStruct(struct: Struct): Map<String, Any?> {

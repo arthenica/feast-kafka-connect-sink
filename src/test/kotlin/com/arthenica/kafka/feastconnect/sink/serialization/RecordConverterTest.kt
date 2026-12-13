@@ -488,6 +488,15 @@ class RecordConverterTest {
     }
 
     @Test
+    fun `JSON null text is malformed even with surrounding whitespace`() {
+        for (json in listOf("null", " \nnull\t")) {
+            assertThatThrownBy { converter().convert(record(json, Schema.STRING_SCHEMA)) }
+                .isInstanceOf(MalformedRecordException::class.java)
+                .hasMessageContaining("JSON null")
+        }
+    }
+
+    @Test
     fun `missing timestamp field is malformed`() {
         val map = mapOf<String, Any?>("trip_id" to "t1")
         assertThatThrownBy { converter().convert(record(map)) }
